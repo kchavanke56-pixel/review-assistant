@@ -17,7 +17,7 @@ module.exports = async function handler(req, res) {
         'Authorization': `Bearer ${process.env.AICREDITS_API_KEY}`
       },
       body: JSON.stringify({
-        model: 'anthropic/claude-3-5-haiku-20241022',
+        model: 'anthropic/claude-3.5-haiku',
         max_tokens: 200,
         messages: [{ role: 'user', content: prompt }]
       })
