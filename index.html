@@ -142,6 +142,8 @@ const BIZ = params.get('biz') || 'हमारे बिज़नेस';
 const REVIEW_URL = params.get('link') || '';
 const ASPECTS = (params.get('aspects') || 'Service,Response Time,Quality,Staff Behaviour,Value for Money').split(',');
 const LANG = params.get('lang') || 'hinglish';
+// Business-specific selling points/products — pass via ?keywords=silk sarees,wedding collection,affordable rates
+const KEYWORDS = (params.get('keywords') || '').split(',').map(k => k.trim()).filter(Boolean);
 
 document.getElementById('bizLabel').textContent = (params.get('agency') || 'RADHAVI DIGITAL') + ' · REVIEW ASSISTANT';
 document.getElementById('heading').textContent = `${BIZ} के साथ आपका experience कैसा रहा?`;
@@ -151,6 +153,17 @@ let selectedAspects = new Set();
 
 const starsWrap = document.getElementById('stars');
 const captions = ['','बहुत खराब 😞','ठीक-ठाक 😐','अच्छा 🙂','बहुत अच्छा 😃','शानदार! 🤩'];
+
+// Style/voice variety so drafts don't all read like the same template
+const STYLES = [
+  'Write like a busy customer typing a quick honest note on their phone.',
+  'Write in a warm, slightly chatty tone, like telling a friend about the visit.',
+  'Write in a calm, matter-of-fact tone focused on the practical experience.',
+  'Write with a touch of genuine enthusiasm, but keep it natural, not salesy.',
+  'Write briefly and to the point, the way someone in a hurry would type it.',
+  'Write like a first-time visitor who was pleasantly surprised.',
+  'Write like a returning/regular customer who knows the place well.'
+];
 
 function starSVG(filled){
   return `<svg viewBox="0 0 24 24" fill="${filled ? 'var(--gold)' : 'none'}" stroke="${filled ? 'var(--gold-deep)' : '#D8D2C6'}" stroke-width="1.5">
@@ -201,16 +214,23 @@ document.getElementById('genBtn').onclick = async () => {
 
   const sentiment = ['','very negative and disappointed','mixed, slightly disappointed','positive but simple','enthusiastic and positive','extremely delighted and impressed'][selectedStars];
   const aspectsText = selectedAspects.size ? Array.from(selectedAspects).join(', ') : 'overall experience';
+  const randomStyle = STYLES[Math.floor(Math.random() * STYLES.length)];
 
   const langInstruction = LANG === 'hindi' ? 'Write the review in simple Hindi (Devanagari script).' :
                            LANG === 'english' ? 'Write the review in simple English.' :
                            'Write the review in natural Hinglish (Hindi in Roman script mixed with common English words), the way an Indian customer casually types on their phone.';
 
+  const keywordsInstruction = KEYWORDS.length
+    ? `This business is known for: ${KEYWORDS.join(', ')}. If it fits naturally, weave in ONE of these (not all) — never force it or list them like a menu.`
+    : '';
+
   const prompt = `Write ONE short, natural-sounding Google review (2-3 sentences, under 40 words) for a business called "${BIZ}".
 The customer gave a ${selectedStars}-star rating. Tone must be ${sentiment}.
 The review should specifically reference: ${aspectsText}.
+${keywordsInstruction}
+${randomStyle}
 ${langInstruction}
-Sound like a real individual customer, not a template. Avoid generic phrases like "highly recommend" repeated everywhere. Do not use hashtags or emojis excessively (max 1 emoji). Output ONLY the review text, nothing else.`;
+Sound like a real individual customer, not a template — vary sentence structure and word choice each time so it never reads like a copy-paste review. Avoid generic phrases like "highly recommend" repeated everywhere. Do not use hashtags or emojis excessively (max 1 emoji). Output ONLY the review text, nothing else.`;
 
   try{
     const response = await fetch('/api/generate', {
